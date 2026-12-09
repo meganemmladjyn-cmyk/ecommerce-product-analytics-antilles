@@ -1,0 +1,10 @@
+# Raw data: 2.3 GB, never pushed to GitHub
+data/raw/
+
+# Secrets and environment
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
