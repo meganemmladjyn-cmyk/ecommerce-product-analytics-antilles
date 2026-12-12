@@ -32,7 +32,17 @@
 The client is fictional: an online cosmetics shop in the French Antilles.
 The data comes from a real shop outside the Antilles.
 
-## Data quality
+## Data quality (checked 2026-12-11, queries in tests/02_data_quality.sql)
 
-TBD : event types, negative prices, missing brands and categories,
-late-November spike.
+| Check | Result | Treatment |
+| --- | --- | --- |
+| Event types | 4: view 9,657,821 · cart 5,768,333 · remove_from_cart 3,979,679 · purchase 1,287,007 | Kaggle table (purchase only) is wrong, its text is right |
+| Negative prices | 131 rows (126 purchases), min −79.37 | Kept in table, excluded from all analyses |
+| Zero prices | 104,157 rows (1 purchase) | Kept in funnel counts, excluded from revenue |
+| Missing prices | 0 | None needed |
+| Missing brand | 8,757,117 rows (42.3%) | Grouped as "unknown" in brand analyses |
+| Missing category_code | 20,339,246 rows (98.3%) | Column unusable, category_id used instead |
+| Missing category_id | 0 · 525 distinct categories · 273 distinct brands | category_id is the category key |
+| Peak period | 6 of the 10 busiest days fall on 21–29 Nov 2019, max 270,074 events on 22 Nov | Flagged as a promotional window in retention analysis |
+
+Revenue = sum of `price` on purchase events with `price > 0`.
