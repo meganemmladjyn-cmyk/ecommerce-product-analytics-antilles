@@ -1,0 +1,8 @@
+[theme]
+base = "light"
+primaryColor = "#E07A5F"
+backgroundColor = "#FBF6F0"
+secondaryBackgroundColor = "#F3E7DC"
+textColor = "#2B2321"
+font = "DM Sans:https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&display=swap"
+headingFont = "Playfair Display:https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&display=swap"
