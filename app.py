@@ -49,7 +49,7 @@ st.caption("Fictional Antilles cosmetics shop · 20.7M real events, Oct 2019 to 
 # Indicateurs clés
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Visitors", f"{funnel['total_user_view'].iloc[0]:,}")
-col2.metric("View → cart", f"{funnel['view_rate_price_cart'].iloc[0]} %")
+col2.metric("View → cart", f"{funnel['view_to_cart_rate'].iloc[0]} %")
 col3.metric("Cart → purchase", f"{funnel['cart_to_purchase_rate'].iloc[0]} %")
 col4.metric("Repeat buyers", f"{repurchase['repeat_rate'].iloc[0]} %")
 
@@ -156,9 +156,9 @@ with tab_ret:
 
     # Activité quotidienne et fenêtre promotionnelle
     st.subheader("Daily activity peaks during the late-November promo window")
-    daily["date"] = pd.to_datetime(daily["date_evenement"])
+    daily["date"] = pd.to_datetime(daily["event_date"])
     daily = daily.sort_values("date")
-    fig_daily = px.line(daily, x="date", y="total_evenement", color_discrete_sequence=[LAGOON],
+    fig_daily = px.line(daily, x="date", y="total_events", color_discrete_sequence=[LAGOON],
                         title="Events per day")
     fig_daily.add_vrect(x0="2019-11-21", x1="2019-11-30", fillcolor=ACCENT, opacity=0.2,
                         annotation_text="Promo window")
