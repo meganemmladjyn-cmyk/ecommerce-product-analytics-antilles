@@ -8,11 +8,11 @@ ORDER BY total_events DESC;
 
 -- Q2 : contrôle des prix (négatifs, nuls, absents, minimum, maximum)
 SELECT
-    COUNT(id) FILTER (WHERE price < 0)      AS negative_prices,
-    COUNT(id) FILTER (WHERE price = 0)      AS zero_prices,
-    COUNT(id) FILTER (WHERE price IS NULL)  AS missing_prices,
-    MIN(price)                              AS min_price,
-    MAX(price)                              AS max_price
+    COUNT(id) FILTER (WHERE price < 0)     AS negative_prices,
+    COUNT(id) FILTER (WHERE price = 0)     AS zero_prices,
+    COUNT(id) FILTER (WHERE price IS NULL) AS missing_prices,
+    MIN(price)                             AS min_price,
+    MAX(price)                             AS max_price
 FROM events;
 
 -- Q3 : prix anormaux par type d'événement

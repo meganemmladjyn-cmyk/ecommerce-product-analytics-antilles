@@ -7,6 +7,7 @@ WITH stat_total_events AS (
     FROM events
     WHERE price >= 0
 )
+
 SELECT
     total_user_view,
     total_user_cart,
@@ -27,6 +28,7 @@ WITH stat_category AS (
     WHERE price >= 0
     GROUP BY category_id
 ),
+
 rank_viewer AS (
     SELECT
         category_id,
@@ -36,6 +38,7 @@ rank_viewer AS (
         DENSE_RANK() OVER (ORDER BY viewers DESC) AS view_rank
     FROM stat_category
 )
+
 SELECT
     view_rank,
     category_id,
@@ -60,6 +63,7 @@ WITH stat_brand AS (
     WHERE price >= 0
     GROUP BY COALESCE(brand, 'unknown')
 ),
+
 rank_viewer AS (
     SELECT
         brand,
@@ -69,6 +73,7 @@ rank_viewer AS (
         DENSE_RANK() OVER (ORDER BY viewers DESC) AS view_rank
     FROM stat_brand
 )
+
 SELECT
     view_rank,
     brand,

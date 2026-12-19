@@ -1,7 +1,7 @@
 -- Index partiel sur les achats, pour les requêtes Q3 et Q5
 CREATE INDEX IF NOT EXISTS idx_events_purchases
-    ON events (user_id, user_session, event_time)
-    WHERE event_type = 'purchase' AND price >= 0;
+ON events (user_id, user_session, event_time)
+WHERE event_type = 'purchase' AND price >= 0;
 
 
 -- Vue 1 : funnel global
@@ -15,6 +15,7 @@ WITH stat_total_events AS (
     FROM events
     WHERE price >= 0
 )
+
 SELECT
     total_user_view,
     total_user_cart,
@@ -37,6 +38,7 @@ WITH stat_category AS (
     WHERE price >= 0
     GROUP BY category_id
 ),
+
 rank_viewer AS (
     SELECT
         category_id,
@@ -46,6 +48,7 @@ rank_viewer AS (
         DENSE_RANK() OVER (ORDER BY viewers DESC) AS view_rank
     FROM stat_category
 )
+
 SELECT
     view_rank,
     category_id,
@@ -72,6 +75,7 @@ WITH stat_brand AS (
     WHERE price >= 0
     GROUP BY COALESCE(brand, 'unknown')
 ),
+
 rank_viewer AS (
     SELECT
         brand,
@@ -81,6 +85,7 @@ rank_viewer AS (
         DENSE_RANK() OVER (ORDER BY viewers DESC) AS view_rank
     FROM stat_brand
 )
+
 SELECT
     view_rank,
     brand,
@@ -106,10 +111,12 @@ WITH pairs AS (
         COUNT(id) FILTER (WHERE event_type = 'purchase')         AS purchase_events,
         COUNT(id) FILTER (WHERE event_type = 'remove_from_cart') AS removal_events
     FROM events
-    WHERE price >= 0
-      AND event_type IN ('cart', 'purchase', 'remove_from_cart')
+    WHERE
+        price >= 0
+        AND event_type IN ('cart', 'purchase', 'remove_from_cart')
     GROUP BY user_id, product_id
 ),
+
 summary AS (
     -- Niveau 2 : comptage des couples passés au panier
     SELECT
@@ -121,6 +128,7 @@ summary AS (
     FROM pairs
     WHERE cart_events > 0
 )
+
 -- Niveau 3 : le rapport final
 SELECT
     carted_pairs,
@@ -146,22 +154,25 @@ WITH buyers AS (
     GROUP BY user_id
     HAVING COUNT(id) FILTER (WHERE event_type = 'purchase') > 0
 ),
+
 buyer_paths AS (
     -- Étage 2 : délai en heures et sessions jusqu'au premier achat inclus
     SELECT
         b.user_id,
         EXTRACT(EPOCH FROM (b.first_purchase - b.first_event)) / 3600 AS hours_to_purchase,
         COUNT(DISTINCT e.user_session)                                AS sessions_to_purchase
-    FROM buyers b
-    JOIN events e
-      ON e.user_id = b.user_id
-     AND e.event_time <= b.first_purchase
-     AND e.price >= 0
+    FROM buyers AS b
+    INNER JOIN events AS e
+        ON
+            b.user_id = e.user_id
+            AND b.first_purchase >= e.event_time
+            AND e.price >= 0
     GROUP BY b.user_id, b.first_event, b.first_purchase
 )
+
 -- Étage 3 : synthèse en percentiles
 SELECT
-    COUNT(user_id)                                                                        AS buyers,
+    COUNT(user_id)                                                                       AS buyers,
     ROUND((PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY hours_to_purchase))::numeric, 1) AS p25_hours_to_purchase,
     ROUND((PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY hours_to_purchase))::numeric, 1) AS median_hours_to_purchase,
     ROUND((PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY hours_to_purchase))::numeric, 1) AS p75_hours_to_purchase,
@@ -179,11 +190,13 @@ WITH orders AS (
         user_session,
         MIN(event_time) AS order_time
     FROM events
-    WHERE event_type = 'purchase'
-      AND price >= 0
-      AND user_session IS NOT NULL
+    WHERE
+        event_type = 'purchase'
+        AND price >= 0
+        AND user_session IS NOT NULL
     GROUP BY user_id, user_session
 ),
+
 ranked AS (
     -- Numéro de la commande et date de la suivante, par client
     SELECT
@@ -193,13 +206,19 @@ ranked AS (
         LEAD(order_time) OVER (PARTITION BY user_id ORDER BY order_time) AS next_order_time
     FROM orders
 )
+
 SELECT
-    COUNT(user_id)                                                       AS buyers,
-    COUNT(next_order_time)                                               AS repeat_buyers,
-    ROUND(100.0 * COUNT(next_order_time) / NULLIF(COUNT(user_id), 0), 1) AS repeat_rate,
-    ROUND((PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1) AS p25_days_to_second_order,
-    ROUND((PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1) AS median_days_to_second_order,
-    ROUND((PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1) AS p75_days_to_second_order
+    COUNT(user_id) AS buyers,
+    COUNT(next_order_time)
+        AS repeat_buyers,
+    ROUND(100.0 * COUNT(next_order_time) / NULLIF(COUNT(user_id), 0), 1)
+        AS repeat_rate,
+    ROUND((PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1)
+        AS p25_days_to_second_order,
+    ROUND((PERCENTILE_CONT(0.50) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1)
+        AS median_days_to_second_order,
+    ROUND((PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (next_order_time - order_time)) / 86400))::numeric, 1)
+        AS p75_days_to_second_order
 FROM ranked
 WHERE order_number = 1;
 
@@ -214,11 +233,13 @@ WITH orders AS (
         user_session,
         MIN(event_time) AS order_time
     FROM events
-    WHERE event_type = 'purchase'
-      AND price >= 0
-      AND user_session IS NOT NULL
+    WHERE
+        event_type = 'purchase'
+        AND price >= 0
+        AND user_session IS NOT NULL
     GROUP BY user_id, user_session
 ),
+
 ranked AS (
     -- Numéro de la commande et date de la suivante, par client
     SELECT
@@ -228,16 +249,20 @@ ranked AS (
         LEAD(order_time) OVER (PARTITION BY user_id ORDER BY order_time) AS next_order_time
     FROM orders
 )
+
 SELECT
     DATE_TRUNC('month', order_time)                                                                            AS month_order_time,
     COUNT(user_id)                                                                                             AS buyers,
-    COUNT(user_id) FILTER (WHERE next_order_time <= order_time + INTERVAL '60 days')                           AS customer_repeat,
-    COUNT(user_id) FILTER (WHERE next_order_time IS NULL OR next_order_time > order_time + INTERVAL '60 days') AS lost_customer,
-    ROUND(100.0 * COUNT(user_id) FILTER (WHERE next_order_time IS NULL OR next_order_time > order_time + INTERVAL '60 days')
-          / NULLIF(COUNT(user_id), 0), 1)                                                                     AS lost_rate
+    COUNT(user_id) FILTER (WHERE next_order_time <= order_time + interval '60 days')                           AS customer_repeat,
+    COUNT(user_id) FILTER (WHERE next_order_time IS NULL OR next_order_time > order_time + interval '60 days') AS lost_customer,
+    ROUND(
+        100.0 * COUNT(user_id) FILTER (WHERE next_order_time IS NULL OR next_order_time > order_time + interval '60 days')
+        / NULLIF(COUNT(user_id), 0), 1
+    )                                                                                                          AS lost_rate
 FROM ranked
-WHERE order_number = 1
-  AND order_time < '2020-01-01'
+WHERE
+    order_number = 1
+    AND order_time < '2020-01-01'
 GROUP BY month_order_time
 ORDER BY month_order_time ASC;
 
@@ -255,6 +280,7 @@ WITH buyer_activity AS (
     GROUP BY user_id
     HAVING COUNT(id) FILTER (WHERE event_type = 'purchase') >= 1
 ),
+
 segments AS (
     SELECT
         user_id,
@@ -267,9 +293,10 @@ segments AS (
         END AS segment
     FROM buyer_activity
 )
+
 SELECT
     segment,
-    COUNT(user_id)                                                AS total_buyer,
+    COUNT(user_id)                                                 AS total_buyer,
     ROUND(100.0 * COUNT(user_id) / SUM(COUNT(user_id)) OVER (), 1) AS segment_share
 FROM segments
 GROUP BY segment
