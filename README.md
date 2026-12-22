@@ -1,0 +1,2 @@
+- [Project charter and closing (French)](reports/project_charter_fr.pdf)
+- [Client presentation (French)](reports/client_presentation_fr.pdf)
